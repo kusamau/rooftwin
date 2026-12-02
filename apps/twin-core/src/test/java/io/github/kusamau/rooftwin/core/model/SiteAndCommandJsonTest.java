@@ -19,6 +19,9 @@ class SiteAndCommandJsonTest {
 
   private static String siteJson() throws IOException {
     try (InputStream in = SiteAndCommandJsonTest.class.getResourceAsStream("/site.json")) {
+      if (in == null) {
+        throw new IOException("Missing test resource: /site.json");
+      }
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }
   }
@@ -62,6 +65,31 @@ class SiteAndCommandJsonTest {
     assertInstanceOf(MpptCommand.ResetDailyCounters.class, back);
     assertEquals(Dtmi.MPPT_CHARGE_CONTROLLER, back.interfaceDtmi());
     assertEquals("resetDailyCounters", back.name());
+  }
+
+  @Test
+  @DisplayName("setMaxChargeCurrent round-trips through JSON")
+  void setMaxChargeCurrentRoundTrip() throws IOException {
+    String json = "{\"command\":\"setMaxChargeCurrent\",\"maxChargeCurrentA\":20.0}";
+
+    // (1) -> (2): JSON becomes the right record, with the right value
+    Command parsed = JSON.readValue(json, Command.class);
+    MpptCommand.SetMaxChargeCurrent cmd =
+        assertInstanceOf(MpptCommand.SetMaxChargeCurrent.class, parsed);
+    assertEquals(20.0, cmd.maxChargeCurrentA(), 0.0);
+
+    // (2) -> (3): writing it back gives the same JSON
+    assertEquals(JSON.readTree(json), JSON.readTree(JSON.writeValueAsString(parsed)));
+  }
+
+  @Test
+  @DisplayName("setMaxChargeCurrent beyond the 100/30's limit is rejected, also from JSON")
+  void setMaxChargeCurrentOutOfRange() {
+    assertThrows(
+        IOException.class,
+        () ->
+            JSON.readValue(
+                "{\"command\":\"setMaxChargeCurrent\",\"maxChargeCurrentA\":45.0}", Command.class));
   }
 
   @Test

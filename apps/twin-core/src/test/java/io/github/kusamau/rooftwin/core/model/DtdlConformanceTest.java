@@ -1,8 +1,5 @@
 package io.github.kusamau.rooftwin.core.model;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -23,6 +21,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The DTDL files in {@code models/dtdl/} are the source of truth; these tests fail the build when
@@ -62,7 +62,7 @@ class DtdlConformanceTest {
   /** Names of the contents of one DTDL kind ("Telemetry", "Property", ...) in an interface. */
   private static Set<String> contents(String dtmi, String kind) {
     JsonNode iface = INTERFACES.get(dtmi);
-    assertTrue(iface != null, "no DTDL interface with @id " + dtmi);
+    assertNotNull(iface, "no DTDL interface with @id " + dtmi);
     Set<String> names = new TreeSet<>();
     for (JsonNode c : iface.get("contents")) {
       // "@type" is "Telemetry" or, with a semantic type, ["Telemetry", "Voltage"].
@@ -119,24 +119,20 @@ class DtdlConformanceTest {
   @Test
   @DisplayName("each DTDL Command has a Java type, and vice versa")
   void commandsMatchDtdl() {
+    List<Command> commands =
+        List.of(new MpptCommand.ResetDailyCounters(), new MpptCommand.SetMaxChargeCurrent(10.0));
+    assertEquals(
+        Set.copyOf(Arrays.asList(MpptCommand.class.getPermittedSubclasses())),
+        commands.stream().map(Command::getClass).collect(Collectors.toSet()),
+        "every permitted command needs a fixture");
     Set<String> java =
-        Arrays.stream(MpptCommand.class.getPermittedSubclasses())
-            .map(DtdlConformanceTest::commandName)
-            .collect(Collectors.toCollection(TreeSet::new));
+        commands.stream().map(Command::name).collect(Collectors.toCollection(TreeSet::new));
     assertEquals(contents(Dtmi.MPPT_CHARGE_CONTROLLER, "Command"), java);
     for (String dtmi : INTERFACES.keySet()) {
       if (!dtmi.equals(Dtmi.MPPT_CHARGE_CONTROLLER)) {
         assertEquals(
             Set.of(), contents(dtmi, "Command"), dtmi + " declares a command with no Java type");
       }
-    }
-  }
-
-  private static String commandName(Class<?> type) {
-    try {
-      return ((Command) type.getDeclaredConstructor().newInstance()).name();
-    } catch (ReflectiveOperationException e) {
-      throw new IllegalStateException("command records with parameters need a fixture: " + type, e);
     }
   }
 
@@ -152,7 +148,7 @@ class DtdlConformanceTest {
   @DisplayName("BatteryTelemetry.COMPONENTS are the Components of BatteryBank")
   void batteryComponentsMatchDtdl() {
     assertEquals(
-        contents(Dtmi.BATTERY_BANK, "Component"), new TreeSet<>(BatteryTelemetry.COMPONENTS));
+            new TreeSet<>(BatteryTelemetry.COMPONENTS), contents(Dtmi.BATTERY_BANK, "Component"));
   }
 
   @Test
@@ -180,6 +176,7 @@ class DtdlConformanceTest {
         enumValues = c.get("schema").get("enumValues");
       }
     }
+    assertNotNull(enumValues, "chargeStateCode must declare enumValues in the DTDL model");
     Map<String, Integer> dtdl = new HashMap<>();
     enumValues.forEach(v -> dtdl.put(v.get("name").asText(), v.get("enumValue").asInt()));
     Map<String, Integer> java =

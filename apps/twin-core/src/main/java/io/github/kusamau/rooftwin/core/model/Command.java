@@ -12,7 +12,8 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
  */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "command")
 @JsonSubTypes({
-  @JsonSubTypes.Type(value = MpptCommand.ResetDailyCounters.class, name = "resetDailyCounters")
+  @JsonSubTypes.Type(value = MpptCommand.ResetDailyCounters.class, name = "resetDailyCounters"),
+  @JsonSubTypes.Type(value = MpptCommand.SetMaxChargeCurrent.class, name = "setMaxChargeCurrent")
 })
 public sealed interface Command permits MpptCommand {
 

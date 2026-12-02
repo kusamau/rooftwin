@@ -99,6 +99,7 @@ ASSETS = [
             "ManufacturerName": "Victron Energy",
             "ManufacturerProductDesignation": "SmartSolar MPPT 100/30",
             "SerialNumber": "HQ223242XYT",
+            "AddressInformation": "Victron Energy B.V. De Paal 35 1351 JG Almere The Netherlands"
         },
         "tech": [("MaxPvVoltage", "100"), ("MaxChargeCurrent", "30"), ("NominalVoltage", "12")],
     },

@@ -1,0 +1,106 @@
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "qudt": "http://qudt.org/vocab/unit/"
+    }
+  ],
+  "@type": "tm:ThingModel",
+  "title": "SmartShunt",
+  "description": "Victron SmartShunt on the shared battery negative: sees the whole bank, never one battery. Hand-written from models/dtdl/SmartShunt.json (Lesson 2, exercise D); Lesson 4 generates this from the DTDL.",
+  "version": { "model": "1.0.0" },
+  "links": [
+    {
+      "rel": "measures",
+      "href": "./BatteryBank.tm.jsonld",
+      "type": "application/tm+json"
+    }
+  ],
+  "properties": {
+    "model": {
+      "title": "Model",
+      "type": "string",
+      "readOnly": true
+    },
+    "serial": {
+      "title": "Serial number",
+      "type": "string",
+      "readOnly": true
+    },
+    "shuntRatingA": {
+      "title": "Shunt rating",
+      "type": "number",
+      "unit": "qudt:A",
+      "minimum": 300,
+      "readOnly": true
+    },
+    "voltageV": {
+      "title": "Bus voltage",
+      "description": "Independent bus-voltage reading #2 (#1 is the MPPT's batteryVoltageV).",
+      "type": "number",
+      "unit": "qudt:V",
+      "minimum": 0,
+      "readOnly": true,
+      "observable": true
+    },
+    "currentA": {
+      "title": "Bank current",
+      "description": "Signed: positive = charging, negative = discharging.",
+      "type": "number",
+      "unit": "qudt:A",
+      "readOnly": true,
+      "observable": true
+    },
+    "socPct": {
+      "title": "State of charge",
+      "description": "Coulomb-counted, bank-level.",
+      "type": "number",
+      "unit": "qudt:PERCENT",
+      "minimum": 0,
+      "maximum": 100,
+      "readOnly": true,
+      "observable": true
+    },
+    "consumedAh": {
+      "title": "Consumed charge",
+      "description": "Since the last full charge; zero or negative by Victron convention.",
+      "type": "number",
+      "unit": "qudt:A-HR",
+      "maximum": 0,
+      "readOnly": true,
+      "observable": true
+    },
+    "timeToGoMin": {
+      "title": "Time to go",
+      "description": "Absent while charging.",
+      "type": "number",
+      "unit": "qudt:MIN",
+      "minimum": 0,
+      "readOnly": true,
+      "observable": true
+    },
+    "alarmFlags": {
+      "title": "Alarm flags",
+      "description": "Victron alarm bit field; 0 means no alarm. Current state; see the alarmRaised event for occurrences.",
+      "type": "integer",
+      "minimum": 0,
+      "readOnly": true,
+      "observable": true
+    }
+  },
+  "actions": {},
+  "events": {
+    "alarmRaised": {
+      "title": "Alarm raised",
+      "description": "Emitted when alarmFlags goes from 0 to non-zero. An occurrence, not a state: never retained.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "alarmFlags": { "type": "integer", "minimum": 1 },
+          "observedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["alarmFlags", "observedAt"]
+      }
+    }
+  }
+}

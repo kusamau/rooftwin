@@ -124,6 +124,19 @@
       "description": "Declared so the model is complete. rooftwin never sends commands to the real controller (shadow mode); a policy decides who may invoke this (Lesson 9)."
     },
     {
+      "@type": "Command",
+      "name": "setMaxChargeCurrent",
+      "displayName": "Set maximum charge current",
+      "description": "Declared, not permitted: rooftwin never sends this to the real controller.",
+      "request": {
+        "@type": ["CommandRequest", "Current"],
+        "name": "maxChargeCurrentA",
+        "displayName": "Maximum charge current",
+        "schema": "double",
+        "unit": "ampere"
+      }
+    },
+    {
       "@type": "Relationship",
       "name": "chargesInto",
       "displayName": "charges into",
