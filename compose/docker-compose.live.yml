@@ -1,0 +1,57 @@
+# Live data: real Victron devices over BLE. Use on top of docker-compose.yml.
+#
+# The bridge talks to the host's BlueZ over D-Bus; it never opens the radio itself. So it needs the
+# system bus socket, not --privileged and not the host network.
+# If scanning fails on your machine, see docker-compose.live-hostnet.yml and HANDSON step 4.
+services:
+  bridge:
+    build: ../docker/edge
+    image: rooftwin-edge:lesson-03
+    command: ["python", "-m", "rooftwin_edge.bridge"]
+    restart: unless-stopped
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    environment:
+      MQTT_HOST: mosquitto
+    # BlueZ's D-Bus policy is written for root. The group lets it read your 640 bridge.yaml,
+    # because with every capability dropped, root has no permission bypass.
+    user: "0:${HOST_GID:-1000}"
+    volumes:
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - type: bind
+        source: ./bridge.yaml
+        target: /etc/rooftwin/bridge.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      # Docker's default AppArmor profile blocks D-Bus on Ubuntu. This removes that profile for
+      # this container: a real weakening, to be replaced by a narrow profile (Lesson 9).
+      - apparmor:unconfined
+    healthcheck:
+      test: ["CMD", "python", "-m", "rooftwin_edge.healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  data-recorder:
+    image: rooftwin-edge:lesson-03
+    command: ["python", "-m", "rooftwin_edge.recorder"]
+    restart: unless-stopped
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    environment:
+      MQTT_HOST: mosquitto
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    volumes:
+      - ../data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

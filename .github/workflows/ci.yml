@@ -59,6 +59,10 @@ jobs:
         run: |
           docker compose -f compose/docker-compose.yml config --quiet
           docker compose -f compose/docker-compose.yml --profile smoke config --quiet
+          docker compose -f compose/docker-compose.yml -f compose/docker-compose.live.yml config --quiet
+          docker compose -f compose/docker-compose.yml -f compose/docker-compose.live.yml \
+            -f compose/docker-compose.live-hostnet.yml config --quiet
+          docker compose -f compose/docker-compose.yml -f compose/docker-compose.replay.yml config --quiet
 
       - name: Start broker and wait for healthy
         run: docker compose -f compose/docker-compose.yml up -d --wait mosquitto
@@ -77,3 +81,47 @@ jobs:
       - name: Tear down
         if: always()
         run: docker compose -f compose/docker-compose.yml --profile smoke down -v
+
+  edge:
+    name: edge unit tests (bridge, replay, recorder)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t rooftwin-edge:lesson-03 docker/edge
+
+      - name: pytest inside the image's Python
+        run: |
+          docker run --rm --user 0 -v "$PWD:/repo:ro" -w /repo/docker/edge rooftwin-edge:lesson-03 \
+            sh -c "pip install -q pytest==8.4.2 && python -m pytest -q -p no:cacheprovider"
+
+  e2e:
+    name: replay end to end (compose)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build images (Jib + Dockerfile)
+        run: ops/scripts/build-images.sh
+
+      - name: Start broker, twin-api and replay
+        run: |
+          docker compose -f compose/docker-compose.yml -f compose/docker-compose.replay.yml up -d
+
+      - name: Telemetry reaches the REST API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS localhost:8080/api/devices/mppt-1/latest \
+              && curl -fsS localhost:8080/api/devices/shunt-1/latest; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Logs
+        if: failure()
+        run: docker compose -f compose/docker-compose.yml -f compose/docker-compose.replay.yml logs
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f compose/docker-compose.yml -f compose/docker-compose.replay.yml down -v

@@ -1,0 +1,5 @@
+# Pinned: the decoder's behaviour is part of our data contract.
+victron-ble==0.9.4
+paho-mqtt==2.2.0
+PyYAML==6.0.4
+pyarrow==26.0.1

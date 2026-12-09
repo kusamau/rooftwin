@@ -1,0 +1,9 @@
+# Fallback only, as a third -f file: the bridge in the host's network namespace.
+# It then reaches the broker through the loopback port, and can also reach every other service
+# listening on the host's loopback. That is the price.
+services:
+  bridge:
+    network_mode: host
+    environment:
+      MQTT_HOST: 127.0.0.1
+      MQTT_PORT: "${MOSQUITTO_PORT:-1883}"

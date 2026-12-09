@@ -1,0 +1,17 @@
+# Copy to compose/bridge.yaml, fill in, then: chmod 640 compose/bridge.yaml
+# compose/bridge.yaml is gitignored. It holds secrets: never commit it, never paste it in a chat,
+# and keep it out of screencasts.
+#
+# mac + key: VictronConnect -> device -> settings -> Product info -> "Instant readout via Bluetooth"
+# (SHOW next to "Instant readout details"). `serial` is only used to name the topic.
+site: home
+minIntervalSeconds: 1.0
+devices:
+  - serial: HQ223242XYT
+    kind: mppt
+    mac: "00:00:00:00:00:00"
+    key: "00000000000000000000000000000000"
+  - serial: HQ2435GMKJX
+    kind: shunt
+    mac: "00:00:00:00:00:01"
+    key: "00000000000000000000000000000000"

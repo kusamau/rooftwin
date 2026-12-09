@@ -1,6 +1,2 @@
-/**
- * Ingestion and REST API over the twin state.
- *
- * <p>Placeholder package in Lesson 1; implementation arrives in Lesson 3.
- */
+/** twin-api: Spring Boot application wiring MQTT ingestion and the REST API (from Lesson 3). */
 package io.github.kusamau.rooftwin.api;

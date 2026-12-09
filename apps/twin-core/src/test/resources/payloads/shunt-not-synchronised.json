@@ -1,0 +1,8 @@
+{
+  "$model": "dtmi:io:github:kusamau:rooftwin:SmartShunt;1",
+  "twinId": "shunt-1",
+  "observedAt": "2026-12-09T09:00:00Z",
+  "voltageV": 12.48,
+  "currentA": 2.1,
+  "alarmFlags": 0
+}
