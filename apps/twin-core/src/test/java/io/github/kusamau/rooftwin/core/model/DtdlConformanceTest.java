@@ -1,5 +1,7 @@
 package io.github.kusamau.rooftwin.core.model;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,8 +23,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The DTDL files in {@code models/dtdl/} are the source of truth; these tests fail the build when
@@ -148,7 +148,7 @@ class DtdlConformanceTest {
   @DisplayName("BatteryTelemetry.COMPONENTS are the Components of BatteryBank")
   void batteryComponentsMatchDtdl() {
     assertEquals(
-            new TreeSet<>(BatteryTelemetry.COMPONENTS), contents(Dtmi.BATTERY_BANK, "Component"));
+        new TreeSet<>(BatteryTelemetry.COMPONENTS), contents(Dtmi.BATTERY_BANK, "Component"));
   }
 
   @Test
