@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: twin-api
+
+server:
+  port: 8080
+
+rooftwin:
+  site: home
+  mqtt-uri: tcp://localhost:1883   # Compose overrides with ROOFTWIN_MQTTURI
+  stale-after: 30s
+  devices:
+    - serial: HQ223242XYT
+      kind: mppt
+    - serial: HQ2435GMKJX
+      kind: shunt
+  bus-voltage:
+    window: 30s
+    max-skew: 3s
+    threshold-v: 0.35
+    expected-path-milli-ohm: 0     # calibrate in HANDSON exercise C
+    min-samples: 5

@@ -26,6 +26,7 @@ class TelemetryJsonTest {
     "mppt-unknown-state.json",
     "shunt-inverter-on.json",
     "shunt-charging.json",
+    "shunt-not-synchronised.json",
     "solar-array.json",
     "battery-bank-no-estimates.json",
     "battery-c.json",

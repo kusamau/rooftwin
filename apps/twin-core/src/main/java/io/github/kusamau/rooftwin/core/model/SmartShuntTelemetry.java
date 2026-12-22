@@ -13,8 +13,10 @@ import java.time.Instant;
  * @param observedAt observation time
  * @param voltageV bus voltage, in volts (bus-voltage reading #2)
  * @param currentA bank current, in amperes; positive = charging, negative = discharging
- * @param socPct coulomb-counted state of charge, in percent [0, 100]
- * @param consumedAh charge consumed since the last full charge, in Ah (zero or negative)
+ * @param socPct coulomb-counted state of charge, in percent [0, 100] (optional: unknown until the
+ *     monitor has been synchronised by a full charge)
+ * @param consumedAh charge consumed since the last full charge, in Ah, zero or negative (optional,
+ *     for the same reason)
  * @param timeToGoMin time-to-go estimate, in minutes (optional: absent while charging)
  * @param alarmFlags Victron alarm bit field, 0 = no alarm
  */
@@ -24,8 +26,8 @@ public record SmartShuntTelemetry(
     Instant observedAt,
     @JsonProperty(required = true) double voltageV,
     @JsonProperty(required = true) double currentA,
-    @JsonProperty(required = true) double socPct,
-    @JsonProperty(required = true) double consumedAh,
+    Double socPct,
+    Double consumedAh,
     Double timeToGoMin,
     @JsonProperty(required = true) int alarmFlags)
     implements Telemetry {
@@ -36,8 +38,8 @@ public record SmartShuntTelemetry(
     Checks.requireNonNull("observedAt", observedAt);
     Checks.requireNonNegative("voltageV", voltageV);
     Checks.requireFinite("currentA", currentA);
-    Checks.requireRange("socPct", socPct, 0.0, 100.0);
-    Checks.requireFinite("consumedAh", consumedAh);
+    Checks.requireRangeIfPresent("socPct", socPct, 0.0, 100.0);
+    Checks.requireFiniteIfPresent("consumedAh", consumedAh);
     Checks.requireNonNegativeIfPresent("timeToGoMin", timeToGoMin);
   }
 

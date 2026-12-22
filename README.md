@@ -18,8 +18,8 @@ prescriptive loops, security and operations.
 | Lesson | Topic | State |
 |---|---|---|
 | 1 | Foundations, repo skeleton, MQTT smoke test | ✅ |
-| 2 | Information models (DTDL v3, AAS), validators, Java mirror | ✅ this commit |
-| 3 | BLE → MQTT bridge, replay mode | planned |
+| 2 | Information models (DTDL v3, AAS), validators, Java mirror | ✅ |
+| 3 | BLE → MQTT bridge, replay mode, twin-api | ✅ code; live BLE to be confirmed on hardware |
 | 4 | Eclipse Ditto + InfluxDB | planned |
 | 5 | Physics models and calibration | planned |
 | 6 | Forecasting, anomaly detection, state of health | planned |
@@ -52,6 +52,19 @@ The information model is described in [`docs/information-model.md`](docs/informa
 why DTDL, AAS and Ditto each have a role is in [`docs/architecture-choice.md`](docs/architecture-choice.md).
 
 ![The same MPPT in DTDL and AAS](docs/images/dtdl-vs-aas.png)
+
+### Telemetry pipeline (Lesson 3)
+
+```bash
+ops/scripts/build-images.sh
+# No hardware needed:
+docker compose -f compose/docker-compose.yml -f compose/docker-compose.replay.yml up -d
+curl localhost:8080/api/devices/mppt-1/latest
+# Real devices: copy compose/bridge.yaml.example to compose/bridge.yaml first
+docker compose -f compose/docker-compose.yml -f compose/docker-compose.live.yml up -d
+```
+
+Topics and their rationale: [`docs/topic-design.md`](docs/topic-design.md).
 
 If formatting fails the build, run `mvn spotless:apply` (or `ops/scripts/mvn-docker.sh spotless:apply`).
 

@@ -4,7 +4,10 @@
 #   docker compose -f compose/docker-compose.yml --profile smoke up \
 #       --exit-code-from smoke-sub smoke-sub smoke-pub                  # pub/sub smoke test
 #
-# Later lessons add overlays (docker-compose.live.yml, .replay.yml, .full.yml) on top of this file.
+# Lesson 3: add exactly ONE data source overlay (never both at once):
+#   ops/scripts/build-images.sh
+#   docker compose -f compose/docker-compose.yml -f compose/docker-compose.live.yml up -d
+#   docker compose -f compose/docker-compose.yml -f compose/docker-compose.replay.yml up -d
 name: rooftwin
 
 services:
@@ -19,11 +22,30 @@ services:
       - mosquitto-data:/mosquitto/data
     healthcheck:
       # $SYS messages are retained, so a fresh subscriber gets one immediately if the broker is up.
-      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      # Connect by service name, not localhost: a broker that only listens on loopback must be red.
+      test: ["CMD", "mosquitto_sub", "-h", "mosquitto", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 5s
+
+  twin-api:
+    image: ghcr.io/kusamau/twin-api:lesson-03   # built by ops/scripts/build-images.sh
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    environment:
+      ROOFTWIN_MQTTURI: tcp://mosquitto:1883
+      ROOFTWIN_BUSVOLTAGE_THRESHOLDV: "${BUS_THRESHOLD_V:-0.35}"
+      ROOFTWIN_BUSVOLTAGE_EXPECTEDPATHMILLIOHM: "${BUS_PATH_MILLIOHM:-0}"
+    ports:
+      - "127.0.0.1:${TWIN_API_PORT:-8080}:8080"   # no authentication until Lesson 9
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
 
   # --- Smoke test (profile "smoke") ---------------------------------------------------------------
   # One-shot subscriber: waits for exactly one message on smoke/test, prints it, exits 0.

@@ -17,4 +17,4 @@ exec docker run --rm -i $TTY \
   -v "$HOME/.m2":/var/maven/.m2 \
   -v "$ROOT":/workspace -w /workspace \
   maven:3.9-eclipse-temurin-21 \
-  mvn -Duser.home=/var/maven -B "$@"
+  mvn -Duser.home=/var/maven/.m2 -Dmaven.repo.local=/var/maven/.m2/repository -B "$@"

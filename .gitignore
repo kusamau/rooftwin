@@ -12,6 +12,9 @@ target/
 
 # Local configuration and secrets
 compose/.env
+compose/bridge.yaml
+__pycache__/
+.pytest_cache/
 *.pem
 *.key
 

@@ -1,0 +1,21 @@
+# Replay data: recorded Parquet from data/replay/, or a synthetic hour if there is none.
+# Use on top of docker-compose.yml, instead of the live overlay.
+services:
+  replay-simulator:
+    build: ../docker/edge
+    image: rooftwin-edge:lesson-03
+    command: ["python", "-m", "rooftwin_edge.replay"]
+    restart: unless-stopped
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    environment:
+      MQTT_HOST: mosquitto
+      REPLAY_DIR: /data/replay
+      REPLAY_SPEED: "${REPLAY_SPEED:-1}"
+      FAULT_EXTRA_MILLIOHM: "${FAULT_EXTRA_MILLIOHM:-0}"
+    volumes:
+      - ../data:/data:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

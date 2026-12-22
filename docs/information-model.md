@@ -38,13 +38,14 @@ Site ─hasSolarArray──────────► SolarArray ──feeds─
 | D5 | `hopPosition`, not `agePosition` | The field is the battery's position on the cable hop, not its age. Age is `installedOn` | Contract name |
 | D6 | `Inverter.isOn` is a **writable property**, not a command | It records state that a human set by hand. A command would suggest the twin can switch the inverter, and it can't | `switchOn()` / `switchOff()` commands |
 | D7 | **Declared ≠ observed**: telemetry the hardware can't provide today is still modelled, as optional | The model describes the asset, not today's data path. Lesson 5 fills some values | Leave them out and remodel later |
-| D8 | **Declared ≠ permitted**: `resetDailyCounters` exists in the model and is never sent | Completeness of the model is separate from authority to act. Policy comes in Lesson 9 | Omit commands while in shadow mode |
+| D8 | **Declared ≠ permitted**: `resetDailyCounters` exists in the model and is never sent | Completeness of the model is separate from authority to act. `setMaxChargeCurrent` is likewise declared, not permitted. Policy comes in Lesson 9 | Omit commands while in shadow mode |
 | D9 | Raw `chargeStateCode` integer + Java `ChargeState` interpretation | A firmware update that adds a state shouldn't make the twin drop whole snapshots | Strict enum at deserialization |
 | D10 | GeoJSON `[longitude, latitude]`, **coarse** location | RFC 7946 order. The DTDL spec's own example lists latitude first, which is a trap. Two decimals (~1 km) are enough for sun position, and a public repo should not pinpoint a house | Precise coordinates |
 | D11 | `socPct`, `healthIndex` without a semantic type | QuantitativeTypes has no state-of-charge type; `Unitless` belongs to concentration and humidity types | Misusing `RelativeHumidity` to get `percent` |
 | D12 | Repo-specific validator rule: **no dangling relationship targets** | DTDL allows a target that names no interface (by-reference semantics). In a closed model that's always a typo | Rely on the parser alone |
 | D13 | Battery **slots follow the cable hop**: `battery_a` is nearest the bus take-off | One convention for slot letters, hop position and the per-battery cable resistance in Lesson 5. The System Assessment lettered them differently; `conceptual-model.md` §7.2 is the reference now | Letters by purchase order |
 | D14 | No `SmartShunt.temperatureC` | The aux input has no temperature sensor. A field that can never be filled is noise; it comes back as a model version bump if a sensor is added | Keep it optional "just in case" |
+| D15 | `socPct` and `consumedAh` are **optional** (Lesson 3) | A SmartShunt that has not been synchronised reports neither. Requiring them dropped the whole snapshot, including the voltage that the bus check needs | Publish 0 or 100 % (invented data) |
 
 ## 3. One concept, three places
 

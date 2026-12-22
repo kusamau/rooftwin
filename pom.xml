@@ -49,6 +49,9 @@
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
     <spotless-maven-plugin.version>3.6.0</spotless-maven-plugin.version>
     <google-java-format.version>1.35.0</google-java-format.version>
+    <jib-maven-plugin.version>3.5.1</jib-maven-plugin.version>
+    <!-- Only modules that set this to false produce a container image. -->
+    <jib.skip>true</jib.skip>
   </properties>
 
   <dependencyManagement>
@@ -93,6 +96,26 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>${maven-surefire-plugin.version}</version>
+        </plugin>
+        <!-- `ops/scripts/build-images.sh` writes the image as a tar, so Maven needs no Docker. -->
+        <plugin>
+          <groupId>com.google.cloud.tools</groupId>
+          <artifactId>jib-maven-plugin</artifactId>
+          <version>${jib-maven-plugin.version}</version>
+          <configuration>
+            <from>
+              <image>eclipse-temurin:21-jre</image>
+            </from>
+            <to>
+              <image>ghcr.io/kusamau/${project.artifactId}:lesson-03</image>
+            </to>
+            <container>
+              <user>10001:10001</user>
+              <ports>
+                <port>8080</port>
+              </ports>
+            </container>
+          </configuration>
         </plugin>
       </plugins>
     </pluginManagement>

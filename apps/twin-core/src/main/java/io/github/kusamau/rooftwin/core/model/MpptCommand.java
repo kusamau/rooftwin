@@ -22,7 +22,11 @@ public sealed interface MpptCommand extends Command
     }
   }
 
-  /** DTDL {@code resetDailyCounters}: no request, no response. */
+  /**
+   * DTDL {@code setMaxChargeCurrent}. Declared, not permitted.
+   *
+   * @param maxChargeCurrentA requested limit, in amperes, in (0, rated maximum]
+   */
   record SetMaxChargeCurrent(double maxChargeCurrentA) implements MpptCommand {
     public SetMaxChargeCurrent {
       double maxChargeCurrent = MpptSpec.SMART_SOLAR_100_30.maxChargeCurrentA();
