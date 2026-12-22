@@ -32,6 +32,7 @@ class ApiController {
   record DeviceView(
       String serial,
       String kind,
+      String source,
       Instant receivedAt,
       long ageSeconds,
       boolean stale,
@@ -96,6 +97,7 @@ class ApiController {
     return new DeviceView(
         s.serial(),
         s.kind().topicLevel(),
+        s.source(),
         s.receivedAt(),
         Math.max(0, age.toSeconds()),
         age.compareTo(properties.staleAfter()) > 0,

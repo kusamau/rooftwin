@@ -83,6 +83,11 @@ public final class TelemetryIngestor {
 
   /** Handles one message. Never throws for bad input. */
   public Result accept(String topic, byte[] payload) {
+    return accept(topic, payload, null);
+  }
+
+  /** Handles one message with its optional source. */
+  public Result accept(String topic, byte[] payload, String source) {
     Optional<TopicRef> parsed = TopicRef.parse(topic).filter(t -> t.site().equals(site));
     if (parsed.isEmpty()) {
       return done(Outcome.BAD_TOPIC);
@@ -109,7 +114,7 @@ public final class TelemetryIngestor {
     if (telemetry.observedAt().isAfter(now.plus(MAX_FUTURE))) {
       return done(Outcome.FROM_THE_FUTURE);
     }
-    if (!state.offer(new Snapshot(ref.serial(), ref.kind(), telemetry, now))) {
+    if (!state.offer(new Snapshot(ref.serial(), ref.kind(), telemetry, now, source))) {
       return done(Outcome.OUT_OF_ORDER);
     }
     count(Outcome.ACCEPTED);

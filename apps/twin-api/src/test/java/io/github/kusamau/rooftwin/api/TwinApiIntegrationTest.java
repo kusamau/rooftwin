@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import io.github.kusamau.rooftwin.api.ingest.TwinState;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -11,6 +12,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +24,7 @@ import org.eclipse.paho.mqttv5.client.persist.MemoryPersistence;
 import org.eclipse.paho.mqttv5.common.MqttException;
 import org.eclipse.paho.mqttv5.common.MqttMessage;
 import org.eclipse.paho.mqttv5.common.packet.MqttProperties;
+import org.eclipse.paho.mqttv5.common.packet.UserProperty;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
@@ -65,8 +68,11 @@ class TwinApiIntegrationTest {
 
         // Retained, so it does not matter whether the application has subscribed yet.
         Instant start = Instant.now().minusSeconds(10);
-        publish(client, "mppt/HQ223242XYT", mppt(start));
-        await(base + "/api/devices/HQ223242XYT/latest", "\"batteryVoltageV\":14.0");
+        publish(client, "mppt/HQ223242XYT", mppt(start), "ble");
+        await(base + "/api/devices/HQ223242XYT/latest", "\"source\":\"ble\"");
+        assertEquals(
+            "ble", app.getBean(TwinState.class).find("HQ223242XYT").orElseThrow().source());
+        await(base + "/api/sites/home", "\"source\":\"ble\"");
 
         for (int i = 1; i <= 8; i++) {
           publish(client, "shunt/HQ2435GMKJX", shunt(start.plusSeconds(i)));
@@ -76,6 +82,9 @@ class TwinApiIntegrationTest {
 
         await(base + "/api/sites/home/bus-voltage-check", "\"status\":\"MISMATCH\"");
         await(base + "/api/sites/home", "HQ2435GMKJX");
+        await(base + "/api/devices/HQ223242XYT/latest", "\"source\":\"unknown\"");
+        assertEquals(
+            "unknown", app.getBean(TwinState.class).find("HQ223242XYT").orElseThrow().source());
         String event = events.poll(10, TimeUnit.SECONDS);
         assertTrue(event != null && event.contains("MISMATCH"), "event was " + event);
         assertEquals(404, get(base + "/api/devices/nobody/latest").statusCode());
@@ -104,8 +113,20 @@ class TwinApiIntegrationTest {
   }
 
   private static void publish(MqttClient client, String device, String json) throws MqttException {
-    client.publish(
-        "solar/home/" + device + "/telemetry", json.getBytes(StandardCharsets.UTF_8), 1, true);
+    publish(client, device, json, null);
+  }
+
+  private static void publish(MqttClient client, String device, String json, String source)
+      throws MqttException {
+    MqttMessage message = new MqttMessage(json.getBytes(StandardCharsets.UTF_8));
+    message.setQos(1);
+    message.setRetained(true);
+    if (source != null) {
+      MqttProperties properties = new MqttProperties();
+      properties.setUserProperties(List.of(new UserProperty("source", source)));
+      message.setProperties(properties);
+    }
+    client.publish("solar/home/" + device + "/telemetry", message);
   }
 
   private HttpResponse<String> get(String url) throws Exception {

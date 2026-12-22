@@ -16,6 +16,7 @@ import org.springframework.integration.channel.DirectChannel;
 import org.springframework.integration.dsl.IntegrationFlow;
 import org.springframework.integration.mqtt.inbound.Mqttv5PahoMessageDrivenChannelAdapter;
 import org.springframework.integration.mqtt.outbound.Mqttv5PahoMessageHandler;
+import org.springframework.integration.mqtt.support.MqttHeaderMapper;
 import org.springframework.integration.mqtt.support.MqttHeaders;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessageHandler;
@@ -63,6 +64,9 @@ class MqttConfig {
         new Mqttv5PahoMessageDrivenChannelAdapter(
             options(properties), clientId("in"), "solar/" + properties.site() + "/+/+/telemetry");
     adapter.setQos(1);
+    MqttHeaderMapper headerMapper = new MqttHeaderMapper();
+    headerMapper.setInboundHeaderNames("source");
+    adapter.setHeaderMapper(headerMapper);
     ObjectMapper json = TwinJson.mapper();
     MessageChannel events = busEvents();
     MessageHandler handler =
@@ -73,7 +77,8 @@ class MqttConfig {
               payload instanceof byte[] raw
                   ? raw
                   : String.valueOf(payload).getBytes(StandardCharsets.UTF_8);
-          TelemetryIngestor.Result result = ingestor.accept(topic, bytes);
+          TelemetryIngestor.Result result =
+              ingestor.accept(topic, bytes, message.getHeaders().get("source", String.class));
           result.busVoltageChange().ifPresent(report -> publish(events, json, report));
         };
     return IntegrationFlow.from(adapter).handle(handler).get();
